@@ -1,0 +1,107 @@
+<view class="screen" wx:if="{{!choosing}}">
+  <view class="row top">
+    <view class="switch line" bindtap="choose"><view class="lens"></view>查询电站</view>
+    <view class="line"><view class="pin"></view>清水河校区<text class="demo" wx:if="{{demo || local}}">{{demo?'离线演示':'本地监控'}}</text></view>
+  </view>
+  <view class="invite line" wx:if="{{invite}}">
+    <view class="inviteBody row" bindtap="contribute">
+      <view>
+        <view class="inviteTitle">一起完善充电桩地图</view>
+        <view class="inviteText">{{missingCount?'还有 '+missingCount+' 组缺少坐标，欢迎帮忙标记':'发现位置不准？欢迎帮忙修正'}}</view>
+      </view>
+      <view class="inviteLink">去标记 ›</view>
+    </view>
+    <view class="dismiss" bindtap="dismissInvite" aria-label="关闭征集提示">×</view>
+  </view>
+  <view class="mapPanel" wx:if="{{!demo}}">
+    <map wx:for="{{[map]}}" wx:key="key" id="campusMap" class="mapCanvas" latitude="{{map.latitude}}" longitude="{{map.longitude}}" scale="{{map.scale}}"
+      markers="{{map.markers}}" enable-zoom="{{true}}" enable-scroll="{{true}}" enable-rotate="{{false}}"
+      bindtap="mapTap" bindmarkertap="markerTap" bindlabeltap="markerTap" bindregionchange="mapMoved"></map>
+    <view class="row mapBar">
+      <view class="mapInfo" bindtap="nearestStation">
+        <view class="mapCaption">{{originName?originName+' · 直线最近':map.caption}} · 位置仅供参考</view>
+        <view class="mapTitle">{{nearest?nearest+' ›':'点地图选起点，或使用定位'}}</view>
+      </view>
+      <view class="locate line" bindtap="locate"><view class="cross"></view>{{locating?'定位中…':originName?'重新定位':'定位找桩'}}</view>
+    </view>
+    <view class="locationError" wx:if="{{locationHint}}">{{locationHint}}</view>
+    <view class="locationError" wx:if="{{positionPending}}">{{area}}位置待核实，未在地图标注</view>
+    <view wx:if="{{!invite}}" class="mapEdit link" bindtap="contribute">补充或修正充电桩位置 ›</view>
+  </view>
+  <view class="hero">
+    <view class="orbit big"></view><view class="orbit small"></view>
+    <view class="row">
+      <view class="title" bindtap="choose">{{area}} <text class="arrow">⌄</text></view>
+      <view class="star {{saved?'gold':''}}" bindtap="star" aria-label="{{saved?'取消收藏':'收藏'}}">{{saved?'★':'☆'}}</view>
+    </view>
+    <view class="line count"><text class="num">{{total?free:'—'}}</text><text class="unit">个空闲插座</text></view>
+    <view class="row summary">
+      <text>{{cards.length}} 组充电桩 · {{missing?'已确认 '+total+' 个插座':'共 '+total+' 个插座'}}</text>
+      <view class="refresh" bindtap="manual">{{loading?'正在更新…':stamp+'  ↻ 刷新'}}</view>
+    </view>
+  </view>
+  <view class="note" wx:if="{{!loading && (error || missing)}}">{{error || (more?'剩余站点正在更新，暂未计入空闲数量':'部分状态未知，未计入空闲数量')}}</view>
+  <view class="notice" wx:if="{{notice}}">{{notice}}</view>
+  <view class="row section">
+    <text class="heading">选择提醒范围</text>
+    <view bindtap="setScope" data-id="0" class="all {{target===0?'active':''}}">{{target===0?'✓ ':''}}整片区域</view>
+  </view>
+  <view class="row legend">
+    <view class="line"><view class="dot free"></view>空闲<view class="dot busy"></view>使用中<view class="dot fault"></view>故障<view class="dot unknown"></view>未知</view>
+    <text>点卡片选单桩</text>
+  </view>
+  <view wx:for="{{cards}}" wx:key="id" class="card {{item.chosen?'chosen':''}}" data-id="{{item.id}}" bindtap="setScope">
+    <view class="row">
+      <view class="line"><view class="radio {{item.chosen?'checked':''}}"></view><text class="station">{{item.label}}桩</text><text class="cardDist" wx:if="{{item.distance}}">{{item.distance}}</text></view>
+      <view class="line">
+        <text class="status {{item.count?'ok':''}}">{{item.status}}</text>
+        <view class="portStar {{item.saved?'gold':''}}" data-id="{{item.id}}" catchtap="star" aria-label="{{item.saved?'取消收藏此桩':'收藏此桩'}}">{{item.saved?'★':'☆'}}</view>
+      </view>
+    </view>
+    <view class="ports" wx:if="{{item.ports.length}}">
+      <view wx:for="{{item.ports}}" wx:for-item="port" wx:key="num" class="port {{port.state}}" aria-label="{{port.num}}号口{{port.desc}}">{{port.num}}</view>
+    </view>
+    <view class="unavailable" wx:if="{{!item.ports.length}}">{{loading || more?'读取中…':'暂时无法确认插座状态，请稍后刷新'}}</view>
+  </view>
+  <view class="hint">状态仅供参考，实际使用以现场为准</view>
+  <view wx:if="{{!demo}}" class="fine">前台每分钟更新 · 灰色虚线表示状态未知</view>
+  <view class="bottom">
+    <view class="row watchline" wx:if="{{watch}}">
+      <text class="watchlink" bindtap="jump">{{watch.title}} ›</text><text>{{watch.end}} 到期</text>
+    </view>
+    <view class="actions">
+      <button wx:if="{{demo && watch}}" class="primary demoBtn" bindtap="simulate">模拟释放 02 口</button>
+      <button class="primary {{watch?'cancel':''}}" disabled="{{pending || loading}}" bindtap="toggle">{{pending?'处理中…':watch?'取消提醒':(demo?'模拟提醒':local?'本地提醒':'空闲提醒')+' · '+scope}}</button>
+    </view>
+    <view class="fine">{{demo?'演示数据仅供体验，不会发送微信消息':local?'2 小时内首次确认有空位时提醒一次，仅本机可见':'2 小时内首次确认有空位时通知一次，含当前空位'}}</view>
+  </view>
+</view>
+<view class="finder" wx:if="{{choosing}}">
+  <view class="row searchrow">
+    <view class="line field"><view class="lens"></view><input placeholder="搜主楼、C区、站点编号" value="{{query}}" bindinput="filter" focus="{{true}}" /></view>
+    <view class="link" bindtap="close">取消</view>
+  </view>
+  <view class="row sortBar" wx:if="{{!demo}}">
+    <text>{{locating?'正在获取位置…':originName?originName+' · 直线距离由近到远':locationHint || '开启定位，按距离推荐电站'}}</text>
+    <text class="link" bindtap="locate">{{originName?'重新定位':'定位'}}</text>
+  </view>
+  <view class="row section">
+    <view class="line">
+      <text class="heading">{{favoritesOnly?'我的收藏':byStation?'单桩':'电站'}} · {{results.length}}</text>
+      <text class="link listMode" bindtap="switchList">{{byStation?'看区域':'看单桩'}}</text>
+    </view>
+    <view class="all" bindtap="favorites">{{favoritesOnly?'查看全部':'只看收藏'}}</view>
+  </view>
+  <view class="countHint" wx:if="{{!byStation && results.length}}">{{demo?'离线演示 · 模拟空位':'空位按空闲插座统计 · 下拉更新'}}</view>
+  <view class="list">
+    <view class="result" wx:for="{{results}}" wx:key="key" bindtap="select" data-name="{{item.name}}" data-id="{{item.id}}">
+      <view class="row">
+        <view class="station">{{item.name}} <text class="gold" wx:if="{{item.saved}}">★</text><text class="nearestLabel" wx:if="{{!item.id && item.subtitle}}">{{item.subtitle}}</text></view>
+        <view class="line"><text wx:if="{{item.distance}}" class="distance">{{item.distance}}</text><text class="more">›</text></view>
+      </view>
+      <view class="sub" wx:if="{{!item.id}}">共 {{item.totalStations}} 组充电桩，<text class="{{item.hasFree?'availableCount':''}}">{{item.availability}}</text></view>
+      <view class="sub" wx:if="{{item.id}}">{{item.subtitle}}</view>
+    </view>
+  </view>
+  <view wx:if="{{!results.length}}" class="hint">{{favoritesOnly?'点区域或单桩旁的星号即可收藏':'没找到电站，试试主楼或学子餐厅'}}</view>
+</view>

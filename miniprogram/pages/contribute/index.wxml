@@ -1,0 +1,61 @@
+<view class="page">
+  <view wx:if="{{demo}}" class="hint">离线演示不收集坐标。</view>
+  <view wx:elif="{{done}}" class="success card">
+    <view class="check">✓</view>
+    <view class="heading">{{local?'已保存到本机':'谢谢你帮忙标记！'}}</view>
+    <view class="hint">{{selected.title}} 的坐标已收到，核实前不会改变地图。</view>
+    <button class="primary" bindtap="back">返回首页</button>
+    <button class="secondary" bindtap="change">继续标记其他充电桩</button>
+  </view>
+  <view wx:elif="{{!selected}}">
+    <view class="step">第 1 步 / 共 2 步</view>
+    <view class="heading">你要标记哪组充电桩？</view>
+    <view class="hint">可以补充缺少的坐标，也可以修正现有位置。</view>
+    <view class="search">
+      <view class="lens"></view>
+      <input placeholder="搜区域、桩号或站号" value="{{query}}" bindinput="filter" />
+    </view>
+    <view class="row filters">
+      <view>找到 {{rows.length}} 组</view>
+      <view class="chip {{onlyMissing?'active':''}}" bindtap="toggleMissing">{{onlyMissing?'✓ ':''}}只看缺坐标</view>
+    </view>
+    <view class="card list">
+      <view class="item row" wx:for="{{rows}}" wx:key="id" data-id="{{item.id}}" bindtap="select">
+        <view>
+          <view class="name">{{item.title}}</view>
+          <view class="detail">站号 {{item.id}}</view>
+        </view>
+        <view class="end"><text wx:if="{{item.missing}}" class="missing">缺坐标</text>›</view>
+      </view>
+      <view wx:if="{{!rows.length}}" class="empty">没有匹配的充电桩，请换个关键词或调整筛选。</view>
+    </view>
+  </view>
+  <view wx:else>
+    <view class="step">第 2 步 / 共 2 步</view>
+    <view class="row selected">
+      <view>
+        <view class="name">{{selected.title}}</view>
+        <view class="detail">站号 {{selected.id}}</view>
+      </view>
+      <view class="change" bindtap="change">重新选择</view>
+    </view>
+    <view class="heading">标记充电桩的位置</view>
+    <view class="hint">放大地图，直接点按充电桩所在位置。再次点按即可调整。</view>
+    <view class="card panel">
+      <map class="map" latitude="{{latitude}}" longitude="{{longitude}}" scale="{{scale}}"
+        markers="{{markers}}" enable-rotate="{{false}}" bindtap="tapMap" bindpoitap="tapMap"></map>
+      <view class="summary">
+        <view class="row">
+          <view class="source">{{locating?'正在获取高精度定位…':point?source:'请在地图上选点'}}</view>
+          <view wx:if="{{point}}" class="ready">待确认</view>
+        </view>
+        <view wx:if="{{point}}" class="detail">纬度、经度　{{coords}}</view>
+        <view wx:elif="{{!locating}}" class="detail">{{selected.missing?'暂无原标记，请在校内选点':'原标记仅供参考，请按实际位置重新选点'}}</view>
+        <button class="secondary" bindtap="locate" loading="{{locating}}" disabled="{{locating || sending}}">我在桩旁，使用当前位置</button>
+      </view>
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view class="privacy">{{local?'本地联调，仅保存到本机测试库。':'核实后，坐标将用于公开的充电桩地图。'}}确认提交后才会发送站号、坐标、选点方式及定位精度。请勿标记私人住址。</view>
+    <button class="primary" disabled="{{!point || locating || sending}}" loading="{{sending}}" bindtap="submit">{{sending?'提交中…':'提交坐标'}}</button>
+  </view>
+</view>

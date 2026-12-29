@@ -1,0 +1,38 @@
+page{background:#f3f6f5;color:#172e32;font-size:28rpx;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.page{padding:30rpx 32rpx calc(60rpx + env(safe-area-inset-bottom))}
+.row,.search,.end{display:flex;align-items:center}
+.row{justify-content:space-between;gap:16rpx}
+.step,.change,.source,.ready{color:#07775f;font-weight:600;font-size:25rpx}
+.heading{font-size:38rpx;line-height:1.4;font-weight:700;margin-top:12rpx}
+.hint,.detail,.privacy,.empty{color:#5d716f;font-size:25rpx;line-height:1.55;margin-top:8rpx}
+.card,.search{background:#fff;border:2rpx solid #e0ebe6;border-radius:26rpx;overflow:hidden}
+.search{margin:30rpx 0 22rpx;padding:0 26rpx;border-radius:20rpx}
+.lens{border:3rpx solid #59716b;width:22rpx;height:22rpx;border-radius:50%;position:relative;margin-right:22rpx}
+.lens::after{content:"";background:#59716b;width:12rpx;height:3rpx;position:absolute;right:-9rpx;bottom:-4rpx;transform:rotate(45deg)}
+input{flex:1;height:88rpx}
+.filters{color:#546966;font-size:25rpx;margin-bottom:18rpx}
+.chip,.ready{border-radius:36rpx;padding:12rpx 22rpx;background:#fff;color:#096953}
+.active,.ready{background:#d9f5eb}
+.list{padding:0 26rpx}
+.item{padding:23rpx 0;border-bottom:1rpx solid #e5eeea}
+.item:last-child{border:0}
+.name{font-weight:600;font-size:30rpx}
+.detail,.privacy{font-size:23rpx}
+.end{color:#82968f;font-size:38rpx;flex-shrink:0}
+.missing{font-size:22rpx;background:#fff0ba;color:#80520c;border-radius:10rpx;padding:6rpx 14rpx;margin-right:20rpx}
+.selected{margin:16rpx 0 28rpx;background:#e1f3ec;padding:23rpx;border-radius:20rpx}
+.change{flex-shrink:0;padding:10rpx}
+.panel{margin:20rpx 0}
+.map{height:450rpx;width:100%;background:#dfede7}
+.summary{padding:22rpx 24rpx 24rpx}
+.ready{font-size:22rpx;padding:5rpx 15rpx}
+.error{color:#8d4c07;background:#fff1d7;border-radius:16rpx;padding:18rpx;font-size:25rpx}
+.privacy{margin-top:20rpx}
+button.primary,button.secondary{margin-top:22rpx;padding:0;width:100%;line-height:88rpx;font-size:29rpx;border-radius:22rpx;font-weight:600}
+button::after{border:none}
+.primary{background:#08795f;color:white}
+.secondary{background:#e4f5ef;color:#07694f}
+.primary[disabled],.secondary[disabled]{background:#e0ebe7;color:#667f76}
+.empty,.success{text-align:center;padding:55rpx 28rpx}
+.check{border-radius:50%;width:96rpx;line-height:96rpx;background:#ddf6ed;color:#08795f;font-size:50rpx;margin:0 auto 24rpx}
+.success .hint{margin:15rpx 0 44rpx}

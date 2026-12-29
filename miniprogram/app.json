@@ -1,0 +1,19 @@
+{
+  "pages": ["pages/home/index", "pages/contribute/index"],
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于推荐附近充电桩，或在你确认身处桩旁后定位并补充充电桩坐标"
+    }
+  },
+  "requiredPrivateInfos": ["getLocation"],
+  "window": {
+    "navigationBarTitleText": "来电闪开",
+    "navigationBarBackgroundColor": "#f3f6f5",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f3f6f5",
+    "backgroundTextStyle": "dark"
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

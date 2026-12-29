@@ -1,0 +1,1412 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>来电闪开 · 离线体验</title>
+<style>body{background:#f3f6f5;color:#172e32;font-size:1.4rem;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+div,button,input{box-sizing:border-box}
+.screen,.finder{padding:0 1.6rem 4rem}
+.screen{padding-bottom:calc(13.2rem + env(safe-area-inset-bottom))}
+.line,.row,.actions,.ports{display:flex;align-items:center}
+.row{justify-content:space-between}
+.top{height:5.5rem;font-size:1.3rem;font-weight:600}
+.invite{margin-bottom:1rem;border-radius:1.2rem;background:#fff1bb;color:#643e08;border:0.1rem solid #f5df93}
+.inviteBody{flex:1;padding:1rem 0 1rem 1.2rem;gap:0.6rem}
+.inviteTitle{font-size:1.4rem;font-weight:650}
+.inviteText{margin-top:0.25rem;font-size:1.1rem;color:#805817}
+.inviteLink{background:#ffdb65;border-radius:1.6rem;padding:0.6rem 1rem;white-space:nowrap;font-size:1.25rem;font-weight:600}
+.dismiss{font-size:1.9rem;line-height:4.4rem;padding:0 1.1rem;color:#89691f}
+.mapPanel{margin-bottom:1rem;border-radius:1.4rem;background:white;overflow:hidden;box-shadow:0 0.2rem 0.8rem rgba(15,53,45,.05)}
+.mapCanvas{width:100%;height:22.5rem;min-height:220px;background:#dfede7}
+.mapBar{padding:0.9rem 1.2rem;gap:0.6rem}
+.mapInfo{flex:1;min-width:0}
+.mapCaption{color:#617774;font-size:1.1rem}
+.mapEdit{padding:0.9rem 1.2rem;text-align:center;border-top:0.05rem solid #e5eeea}
+.mapTitle{font-size:1.3rem;font-weight:600;margin-top:0.3rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.locate{padding:0.8rem 1rem;border-radius:2rem;color:#06684f;background:#e0f6ef;font-size:1.2rem;font-weight:600}
+.cross{border:0.15rem solid currentColor;width:1.3rem;height:1.3rem;border-radius:50%;margin-right:0.6rem;display:flex;align-items:center;justify-content:center}
+.cross::after{content:"";background:currentColor;border-radius:50%;width:0.5rem;height:0.5rem}
+.locationError{font-size:1.15rem;color:#99591a;padding:0 1.2rem 0.8rem}
+.cardDist{margin-left:0.6rem;color:#637876;font-size:1.05rem}
+.sortBar{font-size:1.2rem;color:#576e6c;margin:1.1rem 0 0}
+.listMode{margin-left:1.2rem}
+.distance{font-size:1.25rem;font-weight:600;color:#07795d;margin-right:0.7rem;white-space:nowrap}
+.result .line{flex-shrink:0;margin-left:0.7rem}
+.pin{width:1.2rem;height:1.2rem;border:0.25rem solid #058468;border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin:0 0.75rem 0.25rem 0.2rem}
+.demo{font-weight:500;font-size:1.05rem;background:#fff1d5;color:#935718;margin-left:0.7rem;padding:0.25rem 0.55rem;border-radius:0.4rem}
+.switch,.all{border:0.1rem solid #dfe8e4;background:#fff;padding:0.7rem 1.1rem;border-radius:2.4rem}
+.lens{border:0.15rem solid currentColor;border-radius:50%;width:1.15rem;height:1.15rem;position:relative;margin-right:0.85rem}
+.lens::after{content:"";width:0.6rem;height:0.15rem;background:currentColor;position:absolute;right:-0.45rem;bottom:-0.25rem;transform:rotate(47deg)}
+.hero{border-radius:1.8rem;background:linear-gradient(115deg,#102f35 30%,#135d57);padding:1.2rem 1.6rem 1.1rem;color:#fff;position:relative;overflow:hidden}
+.orbit{position:absolute;border:0.1rem solid rgba(129,255,210,.16);border-radius:50%;pointer-events:none}
+.big{width:28rem;height:28rem;top:-12.7rem;right:-6.1rem;box-shadow:0 0 0 1.5rem rgba(91,242,173,.035),0 0 0 3.1rem rgba(91,242,173,.035)}
+.small{width:13.6rem;height:13.6rem;right:0.7rem;top:-3.1rem;border:1.6rem solid rgba(108,247,200,.055)}
+.hero .row,.count{position:relative}
+.title{font-size:1.8rem;line-height:1.3;font-weight:650;max-width:27rem}
+.arrow{font-size:1.5rem;color:#b6d5cc;vertical-align:0.3rem}
+.star{font-size:2.5rem;line-height:3.1rem;text-align:center;width:3.2rem;color:#ebfffa}
+.portStar{font-size:2rem;color:#748b88;line-height:2.8rem;padding:0 0.4rem 0 0.9rem;margin:-0.4rem -0.4rem -0.4rem 0}
+.gold{color:#eead35}
+.count{align-items:baseline;margin:0.2rem 0 0.9rem}
+.num{font-weight:700;font-size:4.9rem;letter-spacing:-0.15rem;color:#abffd7;line-height:5.5rem;font-family:Arial,sans-serif}
+.unit{margin-left:0.9rem;font-size:1.35rem;color:#d4e9e5}
+.summary{border-top:0.05rem solid rgba(255,255,255,.17);padding-top:0.9rem;color:#c5e4df;font-size:1.2rem}
+.refresh{color:white;padding:0.2rem 0 0.2rem 0.8rem}
+.note,.notice{padding:0.95rem 1.1rem;margin-top:1rem;border-radius:0.9rem;color:#915218;background:#fff1dc;font-size:1.25rem}
+.notice{background:#cff4e5;color:#155b4c}
+.section{margin:1.7rem 0 0.9rem}
+.heading{font-size:1.65rem;font-weight:650}
+.all,.link{font-size:1.3rem;font-weight:600;color:#087960}
+.all{padding:0.55rem 1.05rem}
+.active{background:#d6f3e8;border-color:#abddcc}
+.legend,.sub,.unavailable,.hint,.fine,.watchline{font-size:1.15rem;color:#627574}
+.legend{margin:0 0.1rem 1rem;font-size:1.1rem}
+.dot{margin:0 0.4rem 0 0.95rem;width:0.75rem;height:0.75rem;border-radius:50%}
+.dot:first-child{margin-left:0}
+.free{background:#067b61;color:#fff}
+.busy{background:#eef1f2;color:#647478}
+.dot.busy{background:#c6d0d1}
+.fault{background:#ffebd3;color:#9d510e}
+.dot.fault{background:#eba94e}
+.unknown{background:#fff;border:0.1rem dashed #9aa8a8;color:#819092}
+.card,.list{border-radius:1.3rem;background:white;border:0.1rem solid #e8eeea;box-shadow:0 0.2rem 0.7rem rgba(15,53,45,.025)}
+.card{padding:1.15rem 1.2rem 1.1rem;margin-bottom:0.85rem}
+.chosen{border-color:#008666;background:#fbfffd}
+.radio{width:1.55rem;height:1.55rem;border-radius:50%;border:0.15rem solid #c7d4d1;margin-right:0.7rem}
+.checked{border:0.45rem solid #008666}
+.station{font-size:1.45rem;font-weight:600}
+.status{font-size:1.25rem;color:#667779}
+.ok{color:#017357;font-weight:600}
+.ports{flex-wrap:wrap;margin:0.45rem -0.25rem 0}
+.port{width:calc(12.5% - 0.5rem);height:2.95rem;text-align:center;border-radius:0.65rem;margin:0.5rem 0.25rem 0;line-height:2.95rem;font-size:1.25rem;font-weight:600;font-family:Arial,sans-serif}
+.unavailable{margin-top:0.8rem}
+.hint,.fine{text-align:center;margin-top:1.5rem}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:5;background:#fff;padding:1rem 1.6rem calc(0.8rem + env(safe-area-inset-bottom));box-shadow:0 -0.3rem 1.3rem rgba(13,44,37,.05)}
+.watchline{margin-bottom:0.9rem}
+.watchlink{color:#03735a;font-weight:600;max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.primary{flex:1;border-radius:1.1rem;height:4.6rem;line-height:4.6rem;color:#fff;background:#057b60;font-size:1.5rem;font-weight:600;margin:0;padding:0}
+.primary::after{border:0}
+.primary[disabled]{color:#5c7770;background:#e4efea}
+.cancel{background:#eef3f1;color:#294a46}
+.demoBtn{margin-right:0.7rem;flex:1.5}
+.fine{margin-top:0.65rem;font-size:1.1rem}
+.searchrow{padding-top:1.3rem}
+.field{border:0.1rem solid #d8e7e0;padding:0 1.2rem;background:white;border-radius:1.1rem;height:4.4rem;flex:1;margin-right:1.2rem;color:#6a8180}
+input{flex:1;height:3.8rem;font-size:1.4rem;color:#163731}
+.list{padding:0 1.2rem}
+.result{border-bottom:0.05rem solid #e6eeea;padding:1.3rem 0}
+.result:last-child{border:0}
+.countHint{font-size:1.15rem;color:#627574;margin:0 0 0.8rem}
+.nearestLabel{margin-left:0.6rem;font-size:1.1rem;font-weight:400;color:#627574;white-space:nowrap}
+.availableCount{color:#07795d;font-weight:600}
+.sub{margin-top:0.4rem}
+.more{color:#869999;font-size:1.9rem}
+
+html{font-size:min(2.666667vw,12px);background:#e1e9e6}
+body{max-width:450px;margin:0 auto;min-height:100vh}
+header{font-size:1.65rem;text-align:center;padding:1.7rem 0 .4rem;font-weight:700;letter-spacing:.06em}
+.bottom{max-width:450px;margin:auto}
+button,input{font-family:inherit;border:none;background:none;outline-offset:2px}
+button{cursor:pointer}
+input{min-width:0}
+[data-tap]{cursor:pointer;user-select:none}
+[data-tap]:active{opacity:.7}
+#toast{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);color:white;background:#142e31ee;border-radius:12px;padding:14px 20px;font-size:14px;z-index:8;pointer-events:none}
+#toast:empty{display:none}
+</style><body><header>来电闪开</header><main></main><div id="toast"></div>
+<script>
+const escapeHtml=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function render(data){let out=""
+with(data){
+if(!choosing){
+out+="<div";
+out+=" class=\""+"screen"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"row top"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"switch line"+String.fromCharCode(34);
+out+=" data-tap=\""+"choose"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"lens"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="查询电站";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"line"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"pin"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="清水河校区";
+if(demo || local){
+out+="<span";
+out+=" class=\""+"demo"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(demo?'离线演示':'本地监控')+"";
+out+="</span>";}
+out+="</div>";
+out+="</div>";
+if(invite){
+out+="<div";
+out+=" class=\""+"invite line"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"inviteBody row"+String.fromCharCode(34);
+out+=" data-tap=\""+"contribute"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=">";
+out+="<div";
+out+=" class=\""+"inviteTitle"+String.fromCharCode(34);
+out+=">";
+out+="一起完善充电桩地图";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"inviteText"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(missingCount?'还有 '+missingCount+' 组缺少坐标，欢迎帮忙标记':'发现位置不准？欢迎帮忙修正')+"";
+out+="</div>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"inviteLink"+String.fromCharCode(34);
+out+=">";
+out+="去标记 ›";
+out+="</div>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"dismiss"+String.fromCharCode(34);
+out+=" data-tap=\""+"dismissInvite"+String.fromCharCode(34);
+out+=" aria-label=\""+"关闭征集提示"+String.fromCharCode(34);
+out+=">";
+out+="×";
+out+="</div>";
+out+="</div>";}
+if(!demo){
+out+="<div";
+out+=" class=\""+"mapPanel"+String.fromCharCode(34);
+out+=">";
+for(const item of [map]){
+out+="<div";
+out+=" id=\""+"campusMap"+String.fromCharCode(34);
+out+=" class=\""+"mapCanvas"+String.fromCharCode(34);
+out+=" latitude=\""+""+escapeHtml(map.latitude)+""+String.fromCharCode(34);
+out+=" longitude=\""+""+escapeHtml(map.longitude)+""+String.fromCharCode(34);
+out+=" scale=\""+""+escapeHtml(map.scale)+""+String.fromCharCode(34);
+out+=" markers=\""+""+escapeHtml(map.markers)+""+String.fromCharCode(34);
+out+=" enable-zoom=\""+""+escapeHtml(true)+""+String.fromCharCode(34);
+out+=" enable-scroll=\""+""+escapeHtml(true)+""+String.fromCharCode(34);
+out+=" enable-rotate=\""+""+escapeHtml(false)+""+String.fromCharCode(34);
+out+=" data-tap=\""+"mapTap"+String.fromCharCode(34);
+out+=" bindmarkertap=\""+"markerTap"+String.fromCharCode(34);
+out+=" bindlabeltap=\""+"markerTap"+String.fromCharCode(34);
+out+=" bindregionchange=\""+"mapMoved"+String.fromCharCode(34);
+out+=">";
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"row mapBar"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"mapInfo"+String.fromCharCode(34);
+out+=" data-tap=\""+"nearestStation"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"mapCaption"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(originName?originName+' · 直线最近':map.caption)+" · 位置仅供参考";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"mapTitle"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(nearest?nearest+' ›':'点地图选起点，或使用定位')+"";
+out+="</div>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"locate line"+String.fromCharCode(34);
+out+=" data-tap=\""+"locate"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"cross"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+=""+escapeHtml(locating?'定位中…':originName?'重新定位':'定位找桩')+"";
+out+="</div>";
+out+="</div>";
+if(locationHint){
+out+="<div";
+out+=" class=\""+"locationError"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(locationHint)+"";
+out+="</div>";}
+if(positionPending){
+out+="<div";
+out+=" class=\""+"locationError"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(area)+"位置待核实，未在地图标注";
+out+="</div>";}
+if(!invite){
+out+="<div";
+out+=" class=\""+"mapEdit link"+String.fromCharCode(34);
+out+=" data-tap=\""+"contribute"+String.fromCharCode(34);
+out+=">";
+out+="补充或修正充电桩位置 ›";
+out+="</div>";}
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"hero"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"orbit big"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"orbit small"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"row"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"title"+String.fromCharCode(34);
+out+=" data-tap=\""+"choose"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(area)+"";
+out+="<span";
+out+=" class=\""+"arrow"+String.fromCharCode(34);
+out+=">";
+out+="⌄";
+out+="</span>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"star "+escapeHtml(saved?'gold':'')+""+String.fromCharCode(34);
+out+=" data-tap=\""+"star"+String.fromCharCode(34);
+out+=" aria-label=\""+""+escapeHtml(saved?'取消收藏':'收藏')+""+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(saved?'★':'☆')+"";
+out+="</div>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"line count"+String.fromCharCode(34);
+out+=">";
+out+="<span";
+out+=" class=\""+"num"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(total?free:'—')+"";
+out+="</span>";
+out+="<span";
+out+=" class=\""+"unit"+String.fromCharCode(34);
+out+=">";
+out+="个空闲插座";
+out+="</span>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"row summary"+String.fromCharCode(34);
+out+=">";
+out+="<span";
+out+=">";
+out+=""+escapeHtml(cards.length)+" 组充电桩 · "+escapeHtml(missing?'已确认 '+total+' 个插座':'共 '+total+' 个插座')+"";
+out+="</span>";
+out+="<div";
+out+=" class=\""+"refresh"+String.fromCharCode(34);
+out+=" data-tap=\""+"manual"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(loading?'正在更新…':stamp+'  ↻ 刷新')+"";
+out+="</div>";
+out+="</div>";
+out+="</div>";
+if(!loading && (error || missing)){
+out+="<div";
+out+=" class=\""+"note"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(error || (more?'剩余站点正在更新，暂未计入空闲数量':'部分状态未知，未计入空闲数量'))+"";
+out+="</div>";}
+if(notice){
+out+="<div";
+out+=" class=\""+"notice"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(notice)+"";
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"row section"+String.fromCharCode(34);
+out+=">";
+out+="<span";
+out+=" class=\""+"heading"+String.fromCharCode(34);
+out+=">";
+out+="选择提醒范围";
+out+="</span>";
+out+="<div";
+out+=" data-tap=\""+"setScope"+String.fromCharCode(34);
+out+=" data-id=\""+"0"+String.fromCharCode(34);
+out+=" class=\""+"all "+escapeHtml(target===0?'active':'')+""+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(target===0?'✓ ':'')+"整片区域";
+out+="</div>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"row legend"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"line"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"dot free"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="空闲";
+out+="<div";
+out+=" class=\""+"dot busy"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="使用中";
+out+="<div";
+out+=" class=\""+"dot fault"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="故障";
+out+="<div";
+out+=" class=\""+"dot unknown"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="未知";
+out+="</div>";
+out+="<span";
+out+=">";
+out+="点卡片选单桩";
+out+="</span>";
+out+="</div>";
+for(const item of cards){
+out+="<div";
+out+=" class=\""+"card "+escapeHtml(item.chosen?'chosen':'')+""+String.fromCharCode(34);
+out+=" data-id=\""+""+escapeHtml(item.id)+""+String.fromCharCode(34);
+out+=" data-tap=\""+"setScope"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"row"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"line"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"radio "+escapeHtml(item.chosen?'checked':'')+""+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="<span";
+out+=" class=\""+"station"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.label)+"桩";
+out+="</span>";
+if(item.distance){
+out+="<span";
+out+=" class=\""+"cardDist"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.distance)+"";
+out+="</span>";}
+out+="</div>";
+out+="<div";
+out+=" class=\""+"line"+String.fromCharCode(34);
+out+=">";
+out+="<span";
+out+=" class=\""+"status "+escapeHtml(item.count?'ok':'')+""+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.status)+"";
+out+="</span>";
+out+="<div";
+out+=" class=\""+"portStar "+escapeHtml(item.saved?'gold':'')+""+String.fromCharCode(34);
+out+=" data-id=\""+""+escapeHtml(item.id)+""+String.fromCharCode(34);
+out+=" data-tap=\""+"star"+String.fromCharCode(34);
+out+=" aria-label=\""+""+escapeHtml(item.saved?'取消收藏此桩':'收藏此桩')+""+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.saved?'★':'☆')+"";
+out+="</div>";
+out+="</div>";
+out+="</div>";
+if(item.ports.length){
+out+="<div";
+out+=" class=\""+"ports"+String.fromCharCode(34);
+out+=">";
+for(const port of item.ports){
+out+="<div";
+out+=" class=\""+"port "+escapeHtml(port.state)+""+String.fromCharCode(34);
+out+=" aria-label=\""+""+escapeHtml(port.num)+"号口"+escapeHtml(port.desc)+""+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(port.num)+"";
+out+="</div>";}
+out+="</div>";}
+if(!item.ports.length){
+out+="<div";
+out+=" class=\""+"unavailable"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(loading || more?'读取中…':'暂时无法确认插座状态，请稍后刷新')+"";
+out+="</div>";}
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"hint"+String.fromCharCode(34);
+out+=">";
+out+="状态仅供参考，实际使用以现场为准";
+out+="</div>";
+if(!demo){
+out+="<div";
+out+=" class=\""+"fine"+String.fromCharCode(34);
+out+=">";
+out+="前台每分钟更新 · 灰色虚线表示状态未知";
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"bottom"+String.fromCharCode(34);
+out+=">";
+if(watch){
+out+="<div";
+out+=" class=\""+"row watchline"+String.fromCharCode(34);
+out+=">";
+out+="<span";
+out+=" class=\""+"watchlink"+String.fromCharCode(34);
+out+=" data-tap=\""+"jump"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(watch.title)+" ›";
+out+="</span>";
+out+="<span";
+out+=">";
+out+=""+escapeHtml(watch.end)+" 到期";
+out+="</span>";
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"actions"+String.fromCharCode(34);
+out+=">";
+if(demo && watch){
+out+="<button";
+out+=" class=\""+"primary demoBtn"+String.fromCharCode(34);
+out+=" data-tap=\""+"simulate"+String.fromCharCode(34);
+out+=">";
+out+="模拟释放 02 口";
+out+="</button>";}
+out+="<button";
+out+=" class=\""+"primary "+escapeHtml(watch?'cancel':'')+""+String.fromCharCode(34);
+if(pending || loading)out+=" disabled";
+out+=" data-tap=\""+"toggle"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(pending?'处理中…':watch?'取消提醒':(demo?'模拟提醒':local?'本地提醒':'空闲提醒')+' · '+scope)+"";
+out+="</button>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"fine"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(demo?'演示数据仅供体验，不会发送微信消息':local?'2 小时内首次确认有空位时提醒一次，仅本机可见':'2 小时内首次确认有空位时通知一次，含当前空位')+"";
+out+="</div>";
+out+="</div>";
+out+="</div>";}
+if(choosing){
+out+="<div";
+out+=" class=\""+"finder"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"row searchrow"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"line field"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"lens"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="<input";
+out+=" placeholder=\""+"搜主楼、C区、站点编号"+String.fromCharCode(34);
+out+=" value=\""+""+escapeHtml(query)+""+String.fromCharCode(34);
+out+=" data-input=\""+"filter"+String.fromCharCode(34);
+out+=">";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"link"+String.fromCharCode(34);
+out+=" data-tap=\""+"close"+String.fromCharCode(34);
+out+=">";
+out+="取消";
+out+="</div>";
+out+="</div>";
+if(!demo){
+out+="<div";
+out+=" class=\""+"row sortBar"+String.fromCharCode(34);
+out+=">";
+out+="<span";
+out+=">";
+out+=""+escapeHtml(locating?'正在获取位置…':originName?originName+' · 直线距离由近到远':locationHint || '开启定位，按距离推荐电站')+"";
+out+="</span>";
+out+="<span";
+out+=" class=\""+"link"+String.fromCharCode(34);
+out+=" data-tap=\""+"locate"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(originName?'重新定位':'定位')+"";
+out+="</span>";
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"row section"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"line"+String.fromCharCode(34);
+out+=">";
+out+="<span";
+out+=" class=\""+"heading"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(favoritesOnly?'我的收藏':byStation?'单桩':'电站')+" · "+escapeHtml(results.length)+"";
+out+="</span>";
+out+="<span";
+out+=" class=\""+"link listMode"+String.fromCharCode(34);
+out+=" data-tap=\""+"switchList"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(byStation?'看区域':'看单桩')+"";
+out+="</span>";
+out+="</div>";
+out+="<div";
+out+=" class=\""+"all"+String.fromCharCode(34);
+out+=" data-tap=\""+"favorites"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(favoritesOnly?'查看全部':'只看收藏')+"";
+out+="</div>";
+out+="</div>";
+if(!byStation && results.length){
+out+="<div";
+out+=" class=\""+"countHint"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(demo?'离线演示 · 模拟空位':'空位按空闲插座统计 · 下拉更新')+"";
+out+="</div>";}
+out+="<div";
+out+=" class=\""+"list"+String.fromCharCode(34);
+out+=">";
+for(const item of results){
+out+="<div";
+out+=" class=\""+"result"+String.fromCharCode(34);
+out+=" data-tap=\""+"select"+String.fromCharCode(34);
+out+=" data-name=\""+""+escapeHtml(item.name)+""+String.fromCharCode(34);
+out+=" data-id=\""+""+escapeHtml(item.id)+""+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"row"+String.fromCharCode(34);
+out+=">";
+out+="<div";
+out+=" class=\""+"station"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.name)+"";
+if(item.saved){
+out+="<span";
+out+=" class=\""+"gold"+String.fromCharCode(34);
+out+=">";
+out+="★";
+out+="</span>";}
+if(!item.id && item.subtitle){
+out+="<span";
+out+=" class=\""+"nearestLabel"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.subtitle)+"";
+out+="</span>";}
+out+="</div>";
+out+="<div";
+out+=" class=\""+"line"+String.fromCharCode(34);
+out+=">";
+if(item.distance){
+out+="<span";
+out+=" class=\""+"distance"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.distance)+"";
+out+="</span>";}
+out+="<span";
+out+=" class=\""+"more"+String.fromCharCode(34);
+out+=">";
+out+="›";
+out+="</span>";
+out+="</div>";
+out+="</div>";
+if(!item.id){
+out+="<div";
+out+=" class=\""+"sub"+String.fromCharCode(34);
+out+=">";
+out+="共 "+escapeHtml(item.totalStations)+" 组充电桩，";
+out+="<span";
+out+=" class=\""+""+escapeHtml(item.hasFree?'availableCount':'')+""+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.availability)+"";
+out+="</span>";
+out+="</div>";}
+if(item.id){
+out+="<div";
+out+=" class=\""+"sub"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(item.subtitle)+"";
+out+="</div>";}
+out+="</div>";}
+out+="</div>";
+if(!results.length){
+out+="<div";
+out+=" class=\""+"hint"+String.fromCharCode(34);
+out+=">";
+out+=""+escapeHtml(favoritesOnly?'点区域或单桩旁的星号即可收藏':'没找到电站，试试主楼或学子餐厅')+"";
+out+="</div>";}
+out+="</div>";}
+}return out}
+const modules={}
+function require(id){return modules[id.split('/').pop()]}
+function define(name,fn){let m={};fn(m);modules[name]=m.exports}
+define("areas",function(module){// 清水河站点编号与简称，来源及核验说明见 README。
+module.exports = [
+  {"name":"主楼C区停车场","stations":[{"id":74677,"label":"1号"},{"id":74746,"label":"2号"},{"id":74719,"label":"3号"}]},
+  {"name":"学子餐厅","stations":[{"id":67924,"label":"5号"},{"id":73096,"label":"6号"},{"id":73262,"label":"7号"},{"id":73264,"label":"8号"},{"id":67922,"label":"9号"},{"id":40167,"label":"辅道2号"},{"id":54468,"label":"辅道4号"},{"id":56937,"label":"辅路1号"},{"id":231328,"label":"辅路3号"}]},
+  {"name":"商业街","stations":[{"id":252437,"label":"10号"},{"id":56934,"label":"1号"},{"id":252403,"label":"11号"},{"id":56924,"label":"2号"},{"id":252348,"label":"12号"},{"id":56929,"label":"3号"},{"id":252755,"label":"13号"},{"id":56922,"label":"4号"},{"id":51641,"label":"5号"},{"id":252463,"label":"15号"},{"id":67951,"label":"6号"},{"id":172650,"label":"16号"},{"id":120161,"label":"7号"},{"id":165008,"label":"17号"},{"id":120170,"label":"8号"},{"id":164998,"label":"18号"},{"id":88939,"label":"9号"},{"id":165000,"label":"19号"},{"id":252339,"label":"14号"}]},
+  {"name":"硕丰十组团","stations":[{"id":172927,"label":"1号"},{"id":172979,"label":"2号"},{"id":172973,"label":"3号"},{"id":172931,"label":"5号"},{"id":135646,"label":"6号"},{"id":135601,"label":"7号"},{"id":73266,"label":"4号"}]},
+  {"name":"创新中心","stations":[{"id":74695,"label":"1号"},{"id":74713,"label":"2号"},{"id":120204,"label":"3号"}]},
+  {"name":"成电国际创新中心D区","stations":[{"id":177972,"label":"1号"},{"id":177970,"label":"2号"},{"id":177968,"label":"3号"},{"id":177983,"label":"4号"},{"id":177975,"label":"5号"},{"id":177977,"label":"6号"}]},
+  {"name":"众创空间","stations":[{"id":74704,"label":"1号"},{"id":74631,"label":"2号"}]},
+  {"name":"数学科学学院","stations":[{"id":164702,"label":"1号"},{"id":164700,"label":"2号"},{"id":172669,"label":"3号"},{"id":164698,"label":"4号"},{"id":164685,"label":"5号"},{"id":117895,"label":"6号"},{"id":117910,"label":"7号"}]},
+  {"name":"经管学院","stations":[{"id":172658,"label":"4号"},{"id":88945,"label":"1号"},{"id":172654,"label":"5号"},{"id":88936,"label":"2号"},{"id":164722,"label":"6号"},{"id":88641,"label":"3号"}]},
+  {"name":"光电学院","stations":[{"id":67938,"label":"1号"},{"id":67929,"label":"2号"},{"id":67985,"label":"3号"}]},
+  {"name":"研究院大楼","stations":[{"id":54464,"label":"1号"},{"id":58090,"label":"2号"},{"id":135612,"label":"3号"},{"id":135640,"label":"4号"}]},
+  {"name":"物理学院","stations":[{"id":179227,"label":"1号"},{"id":179524,"label":"2号"},{"id":179510,"label":"3号"},{"id":179515,"label":"4号"},{"id":179529,"label":"5号"},{"id":179521,"label":"6号"},{"id":179223,"label":"7号"},{"id":137064,"label":"8号"},{"id":135606,"label":"9号"}]},
+  {"name":"基础教学楼","stations":[{"id":40154,"label":"1号"},{"id":40152,"label":"2号"},{"id":137011,"label":"4号"},{"id":137073,"label":"3号"}]},
+  {"name":"立人楼","stations":[{"id":26815,"label":"2号"},{"id":120197,"label":"3号"},{"id":74716,"label":"1号"}]},
+  {"name":"科研教学楼B区","stations":[{"id":54453,"label":"1号"},{"id":58935,"label":"2号"},{"id":74743,"label":"3号"}]},
+  {"name":"西门","stations":[{"id":61026,"label":"1号"},{"id":61025,"label":"2号"},{"id":61021,"label":"3号"}]},
+  {"name":"集成电路与系统工程系","stations":[{"id":252479,"label":"1号"},{"id":252486,"label":"3号"},{"id":252484,"label":"4换"},{"id":252117,"label":"5号"},{"id":252490,"label":"6号"}]},
+  {"name":"紫荆餐厅","stations":[{"id":74685,"label":"2号"},{"id":54456,"label":"1号"}]},
+  {"name":"综合楼","stations":[{"id":49790,"label":"未编号"}]},
+  {"name":"后勤保障部绿化维修中心","stations":[{"id":74675,"label":"未编号"}]},
+  {"name":"后勤服务中心","stations":[{"id":58955,"label":"1号"}]},
+  {"name":"朝阳餐厅","stations":[{"id":137026,"label":"1-1"},{"id":58931,"label":"1号"},{"id":137084,"label":"2-1号"},{"id":74709,"label":"2号"},{"id":137020,"label":"3-1"},{"id":54457,"label":"3号"},{"id":137119,"label":"4-1"},{"id":137062,"label":"5-1"},{"id":137034,"label":"6-1"}]},
+  {"name":"硕丰四组团","stations":[{"id":135638,"label":"1号"},{"id":137075,"label":"2号"},{"id":73844,"label":"3号"}]},
+  {"name":"光电所","stations":[{"id":172664,"label":"1号"},{"id":172668,"label":"2号"}]},
+  {"name":"学知苑","stations":[{"id":94287,"label":"1号"},{"id":231302,"label":"2号"},{"id":231232,"label":"3号"},{"id":181277,"label":"4号"}]},
+  {"name":"硕丰七组团","stations":[{"id":252470,"label":"1号"},{"id":252411,"label":"2号"}]}
+]
+});
+define("points",function(module){// 闪开来电周边站点查询，2026-12-28。每行依次为地图参考纬度、经度、站号。
+// 部分原始坐标疑似使用百度坐标系。仅对有同区域参照的记录校正，详见 README。
+// 2026-12-29 按核对表更新 7 个区域的 29 组高德坐标，保留六位小数。
+// 学知苑、硕丰七组团、光电所、西门、综合楼位置待核实，仍保留在站点清单中。
+module.exports = [
+  [30.746138,103.928546, 74677, 74746, 74719],
+  [30.7526,103.93456, 67924],
+  // 辅路 3 号换算后距 6–9 号约 3 米，合并展示。
+  [30.75271,103.93442, 73096, 73262, 73264, 67922, 231328],
+  [30.75276,103.93436, 40167, 54468, 56937],
+  // 商业街三组位置校正后仅相距约 2 米。
+  [30.75681,103.92978, 56934, 56924, 56929, 56922, 51641, 67951, 120161, 120170, 88939,
+    252437, 252403, 252348, 252755, 252339, 252463, 172650, 165008, 164998, 165000],
+  [30.75514,103.93501, 172927, 172931, 135646, 135601],
+  [30.755135,103.934733, 135638, 137075, 73844],
+  [30.75374,103.93789, 172979, 172973],
+  [30.75171,103.93577, 73266],
+  [30.74914,103.92455, 74695, 74713],
+  [30.74681,103.9243, 120204, 177972, 177970, 177968, 177983, 177975, 177977],
+  [30.74403,103.93239, 74704],
+  [30.74456,103.92494, 74631],
+  [30.74842,103.92303, 164702, 164700, 172669, 164698, 164685, 117895, 117910],
+  [30.75070,103.92454, 172658, 172654, 164722],
+  [30.75082,103.92451, 88945, 88936, 88641],
+  [30.75391,103.92066, 67938],
+  [30.75313,103.92145, 67929],
+  [30.75275,103.92167, 67985],
+  [30.75213,103.92591, 54464, 58090],
+  [30.75194,103.92585, 135612, 135640],
+  [30.75291,103.92629, 179227, 179524, 179510, 179515, 179529, 179521, 179223, 137064, 135606],
+  [30.750930,103.930839, 40154, 40152, 137073, 137011],
+  [30.7488,103.93244, 26815, 120197, 74716],
+  [30.752148,103.930900, 54453, 58935, 74743],
+  [30.747017,103.924204, 252479, 252486, 252484, 252117, 252490],
+  [30.754167,103.930559, 74685, 54456],
+  [30.74321,103.93503, 74675],
+  [30.75558,103.93208, 58955],
+  [30.755609,103.933884, 137026, 58931, 137084, 74709, 137020, 54457, 137119, 137062, 137034]
+]
+});
+define("geo",function(module){const areas = require('./areas')
+const points = require('./points')
+
+const campus = { latitude:30.753, longitude:103.9305 }
+const stations = {}
+for(const area of areas){
+  for(const station of area.stations) stations[station.id]={area,station}
+}
+const sites = points.map(([latitude,longitude,...ids])=>({latitude,longitude,ids}))
+for(const site of sites){
+  for(const id of site.ids)stations[id].site=site
+}
+const missingCount=Object.values(stations).filter(s=>!s.site).length
+const maxAccuracy=30
+function hasLocation(area,id){
+  return area.stations.some(s=>(!id||s.id===id)&&stations[s.id].site)
+}
+
+function validPoint(p){
+  return !!p && Number.isFinite(p.latitude) && Math.abs(p.latitude)<=90 &&
+    Number.isFinite(p.longitude) && Math.abs(p.longitude)<=180
+}
+
+// 微信定位与站点统一使用 GCJ-02，计算两点间的球面直线距离（米）。
+function meters(a,b){
+  const rad=Math.PI/180
+  const x=Math.sin((a.latitude-b.latitude)*rad/2)
+  const y=Math.sin((a.longitude-b.longitude)*rad/2)
+  const h=x*x+Math.cos(a.latitude*rad)*Math.cos(b.latitude*rad)*y*y
+  return 12742000*Math.asin(Math.sqrt(Math.min(1,h)))
+}
+// 范围仅用于拦截明显偏离校区的定位，最终点位仍需人工核实。
+function coordinateError(p){
+  if(!Number.isInteger(p.stationId)||!stations[p.stationId])return '请选择清单中的充电桩'
+  if(!validPoint(p)||meters(campus,p)>2200)return '位置超出清水河校区附近，请在校内重新选点'
+  if(p.method==='map')return ''
+  if(p.method!=='location')return '请选择有效的定位方式'
+  if(!Number.isFinite(p.accuracy)||p.accuracy<=0||p.accuracy>maxAccuracy){
+    return '定位精度不足，请重试或在地图上手动选点'
+  }
+  return ''
+}
+function distanceLabel(value){
+  if(!Number.isFinite(value))return '距离未知'
+  if(value<10)return '10 米内'
+  return value<1000?Math.round(value)+' 米':(value/1000).toFixed(1)+' 公里'
+}
+function nearby(origin){
+  const distances={}
+  let nearest=null
+  if(validPoint(origin)){
+    for(const site of sites){
+      const d=meters(origin,site)
+      for(const id of site.ids)distances[id]=d
+      if(!nearest||d<distances[nearest.ids[0]])nearest=site
+    }
+  }
+  return {distances,nearest}
+}
+function closestStation(area,distances){
+  if(!distances)return null
+  return area.stations.reduce((best,s)=>
+    Number.isFinite(distances[s.id])&&(!best||distances[s.id]<distances[best.id])?s:best,null)
+}
+
+function siteName(site,id=site.ids[0]){
+  const {area,station}=stations[id]
+  if(site.ids.length===1)return area.name+(station.label==='未编号'?'':' '+station.label)
+  const other=site.ids.some(sid=>stations[sid].area!==area)
+  const numbers=site.ids.map(sid=>Number(stations[sid].station.label.replace(/号$/,''))).sort((a,b)=>a-b)
+  if(!other&&numbers.every((n,i)=>n===numbers[0]+i)){
+    return area.name+' '+numbers[0]+'–'+numbers[numbers.length-1]+'号'
+  }
+  return area.name+(other?'等':'')+' · '+site.ids.length+'桩'
+}
+
+// 按地图实际尺寸换算墨卡托投影的像素跨度，预留图标和底部地图署名的空间。
+function frame(group,width,height){
+  const lat=group.map(p=>p.latitude),lng=group.map(p=>p.longitude)
+  const midLat=(Math.min(...lat)+Math.max(...lat))/2
+  const longitude=(Math.min(...lng)+Math.max(...lng))/2
+  const cos=Math.cos(midLat*Math.PI/180)
+  const dx=Math.max(...lng)-Math.min(...lng)
+  const dy=(Math.max(...lat)-Math.min(...lat))/cos
+  const span=Math.max(dx/(width-54),dy/(height-110))
+  const scale=Math.min(20,Math.floor(Math.log2(360/(256*span))))
+  const pixels=256*Math.pow(2,scale)/360
+  const latitude=midLat-8*cos/pixels
+  const project=p=>({x:width/2+(p.longitude-longitude)*pixels,
+    y:height/2-(p.latitude-latitude)*pixels/cos})
+  return {latitude,longitude,scale,project}
+}
+
+// 仅三个标签，依次尝试上下、左右和偏移位置，选择不遮挡图标和其他名称的组合。
+function labelPositions(pins,width,height){
+  const options=pins.map(({x,y,title})=>{
+    const w=14+title.replace(/[\x00-\x7f]/g,'').length*6+title.length*6,h=26
+    const left=a=>Math.max(6,Math.min(width-w-6,a))
+    const aboveBelow=a=>[[left(a),Math.max(5,y-h-18)],[left(a),Math.min(height-20-h,y+18)]]
+    return [...aboveBelow(x-w/2),[x+18,y-h/2],[x-w-18,y-h/2],
+      ...aboveBelow(x-2),...aboveBelow(x-w+2),
+      [x+18,y-h],[x-w-18,y-h],[x+18,y],[x-w-18,y]]
+      .filter(([a,b])=>a>=5&&a+w<=width-5&&b>=5&&b+h<=height-20)
+      .map(([x,y])=>({x,y,w,h}))
+  })
+  const icons=pins.map(p=>({x:p.x-16,y:p.y-16,w:32,h:32}))
+  const apart=(a,b)=>a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y
+  function fit(chosen){
+    if(chosen.length===pins.length)return chosen
+    for(const r of options[chosen.length]){
+      if(!chosen.every(b=>apart(r,b))||!icons.every(b=>apart(r,b)))continue
+      const result=fit(chosen.concat(r))
+      if(result)return result
+    }
+  }
+  return fit([])||options.map(list=>list[0])
+}
+
+function mapView(origin,distances,focusId,windowWidth=375){
+  const focus=stations[focusId]&&stations[focusId].site
+  const ranking=focus||!origin?nearby(focus||campus).distances:distances
+  const group=sites.slice().sort((a,b)=>ranking[a.ids[0]]-ranking[b.ids[0]]).slice(0,3)
+  const width=windowWidth*686/750,height=Math.max(220,windowWidth*450/750)
+  const view=frame(group,width,height)
+  const pins=group.map(site=>({...view.project(site),title:siteName(site,site===focus?focusId:site.ids[0])}))
+  const positions=labelPositions(pins,width,height)
+  const markers=group.map((site,index)=>{
+    const active=index===0
+    const {x,y,title}=pins[index]
+    const label={content:title,anchorX:Math.round(positions[index].x-x),anchorY:Math.round(positions[index].y-y),
+      fontSize:12,color:active?'#ffffff':'#065444',bgColor:active?'#114349':'#ffffff',
+      padding:4,borderRadius:6,borderWidth:1,borderColor:active?'#114349':'#78b9a8'}
+    return {...siteMarker(site,active?30:24,active),label,zIndex:10-index}
+  })
+  if(origin){
+    markers.push({id:0,latitude:origin.latitude,longitude:origin.longitude,
+      iconPath:'/assets/origin.png',width:16,height:16,anchor:{x:0.5,y:0.5},zIndex:7})
+  }
+  return {markers,latitude:view.latitude,longitude:view.longitude,scale:view.scale,
+    // 切换点位组时重建原生地图，避免旧的地名残留。
+    key:group.map(site=>site.ids[0]).join('-'),
+    caption:focus?siteName(focus,focusId)+'附近':'校区中心附近'}
+}
+function siteMarker(site,size=16,active=false){
+  return {id:site.ids[0],latitude:site.latitude,longitude:site.longitude,
+    iconPath:active?'/assets/selected.png':'/assets/station.png',
+    width:size,height:size,anchor:{x:0.5,y:0.5},zIndex:1}
+}
+function expandMarkers(markers){
+  const others=sites.filter(site=>!markers.some(m=>m.id===site.ids[0]))
+  return markers.concat(others.map(site=>siteMarker(site)))
+}
+module.exports={campus,sites,stations,missingCount,coordinateError,hasLocation,validPoint,meters,distanceLabel,nearby,closestStation,siteName,mapView,expandMarkers}
+});
+define("model",function(module){const areas = require('./areas')
+const geo = require('./geo')
+const maxAge = 60000
+
+function fresh(at,now){
+  return Number.isSafeInteger(at) && at>0 && at<=now && now-at<maxAge
+}
+
+// 支持大小写、全角字符、别名、分散关键词和数字编号。
+function normalize(value) {
+  return String(value).replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0)-65248))
+    .toLowerCase().replace(/[\s·－-]/g,'').replace(/电子科技大学|电子科大|清水河校区|清水河|充电桩|充电站|电站/g,'')
+    .replace(/十组团/g,'10组团').replace(/四组团/g,'4组团').replace(/七组团/g,'7组团')
+    .replace(/经管楼/g,'经管学院')
+}
+function search(text, stars, distances=null, byStation=false) {
+  const q = normalize(text)
+  const list = []
+  for (const area of areas) {
+    const key = normalize(area.name)
+    const byArea = key.includes(q)
+    const exact=area.stations.find(s=>String(s.id)===q||!byArea&&key+normalize(s.label)===q)
+    const matches = exact?[exact]:area.stations.filter(s => {
+      if (byArea) return true
+      const full = key + normalize(s.label)
+      let pos = 0
+      for (const char of q) {
+        pos = full.indexOf(char,pos)
+        if (pos === -1) return false
+        pos++
+      }
+      return true
+    })
+    if(!matches.length)continue
+    const single=!byArea&&matches.length===1
+    if(!single&&!byStation){
+      const closest=geo.closestStation(area,distances)
+      list.push({key:area.name,name:area.name,saved:stars.includes(area.name),id:0,
+        meters:closest?distances[closest.id]:null,
+        totalStations:area.stations.length,subtitle:closest?'最近 '+closest.label+'桩':''})
+    }
+    for(const s of matches){
+      if(byStation||single||stars.includes(s.id)){
+        list.push({key:s.id,name:area.name,saved:stars.includes(s.id),id:s.id,
+          meters:distances&&Number.isFinite(distances[s.id])?distances[s.id]:null,
+          subtitle:s.label+'桩 · '+s.id})
+      }
+    }
+  }
+  if(distances){
+    for(const row of list)row.distance=geo.distanceLabel(row.meters)
+    list.sort((a,b)=>(a.meters===null?Infinity:a.meters)-(b.meters===null?Infinity:b.meters))
+  }else list.sort((a,b)=>Number(b.saved)-Number(a.saved))
+  return list
+}
+
+function clock(ms) {
+  const t = new Date(ms)
+  return [t.getHours(),t.getMinutes()].map(n=>('0'+n).slice(-2)).join(':')
+}
+function demoRows(area, release) {
+  return area.stations.map(({id},idx)=>({
+    id, at:Date.now(), ports:Array.from({length:8},(_,i)=>{
+      const no = i+1
+      const free = release && id === release.id && no === release.no ||
+        (idx === 1 && [3,6].includes(no)) || (idx > 2 && (i+idx)%5===0)
+      return {no,state:free?'free':(idx===2 && no===7?'fault':'busy')}
+    })
+  }))
+}
+function summarize(area, rows, target, now, stars=[]) {
+  let free=0, total=0, missing=0, oldest=now, available=0, unconfirmed=0
+  const cards = area.stations.map(s=>{
+    const row = rows.find(r=>r.id===s.id)
+    const valid = row && fresh(row.at,now) && Array.isArray(row.ports) && row.ports.length
+    // 失效时只沿用插座编号，不能复用之前的状态。
+    const ports = valid ? row.ports : row&&Array.isArray(row.ports)?row.ports.map(p=>({no:p.no,state:'unknown'})):[]
+    if (valid) oldest = Math.min(oldest,row.at)
+    const confirmed = ports.filter(p=>['free','busy','fault'].includes(p.state)).length
+    const uncertain = !valid || confirmed<ports.length
+    if (uncertain) missing++
+    const count = ports.filter(p=>p.state==='free').length
+    // 有空位的组数只计一次，空位数则逐个插座累计。
+    if(count)available++
+    else if(uncertain)unconfirmed++
+    free += count
+    total += confirmed
+    return {id:s.id,label:s.label,saved:stars.includes(s.id),chosen:target===s.id,ports:ports.map(p=>({
+      state:p.state, num:('0'+p.no).slice(-2), desc:({free:'空闲',busy:'使用中',fault:'故障',unknown:'未知'})[p.state]
+    })), count, status:count ? count+' 个空闲' : uncertain?'状态未知':'暂无空闲'}
+  })
+  // 区域键沿用原清单首个站号，仅对界面卡片按实际桩号排序。
+  if(cards.every(c=>/^\d+号$/.test(c.label)))cards.sort((a,b)=>parseInt(a.label,10)-parseInt(b.label,10))
+  return {cards,free,total,missing,available,unconfirmed,expiresAt:oldest+maxAge,stamp:total?clock(oldest):'--:--'}
+}
+function availability(area,rows,now,pending=false){
+  const {available,free,missing,unconfirmed,expiresAt}=summarize(area,rows,0,now)
+  let text='暂无空位'
+  if(available){
+    if(pending)text=(unconfirmed?'至少 ':'')+available+' 组有空位，统计中…'
+    else if(missing)text='已确认 '+available+' 组有 '+free+' 个空位'
+    else text='其中 '+available+' 组有 '+free+' 个空位'
+  }else if(unconfirmed)text=pending?'查询中…':'空位未知'
+  else if(rows.some(r=>r.ports.some(p=>p.listOnly)))text='暂未发现空位'
+  return {text,available,free,expiresAt,pending,unconfirmed,missing}
+}
+module.exports={areas,search,summarize,availability,demoRows,clock,fresh,maxAge,geo}
+});
+modules.config={demo:true,local:false};modules.service={}
+let last={},timer,controller
+const wx={
+  getStorageSync(k){try{return JSON.parse(localStorage.getItem('ldsk.'+k))||last[k]}catch{return last[k]}},
+  setStorageSync(k,v){last[k]=v;try{localStorage.setItem('ldsk.'+k,JSON.stringify(v))}catch{}},
+  showToast({title}){clearTimeout(timer);document.querySelector('#toast').textContent=title;timer=setTimeout(()=>document.querySelector('#toast').textContent='',1800)}
+}
+const root=document.querySelector('main')
+function Page(p){
+  controller=p
+  p.setData=patch=>{
+    const change='choosing' in patch && patch.choosing!==p.data.choosing
+    Object.assign(p.data,patch)
+    const markup=render(p.data)
+    const field=root.querySelector('input')
+    if(field && p.data.choosing && !change && !('query' in patch)){
+      const tmp=document.createElement('div');tmp.innerHTML=markup
+      tmp.querySelector('.finder').firstElementChild.replaceWith(root.querySelector('.searchrow'))
+      root.replaceChildren(tmp.firstElementChild)
+    }else root.innerHTML=markup
+    if(change)window.scrollTo(0,0)
+    if(p.data.choosing)root.querySelector('input').focus()
+  }
+  p.onLoad({})
+}
+root.addEventListener('click',e=>{
+  const el=e.target.closest('[data-tap]')
+  if(el&&!el.disabled)controller[el.dataset.tap]({currentTarget:el})
+})
+root.addEventListener('input',e=>{
+  const field=e.target
+  if(!e.isComposing&&field.dataset.input){
+    const pos=field.selectionStart
+    controller[field.dataset.input]({detail:{value:field.value}})
+    root.querySelector('input').setSelectionRange(pos,pos)
+  }
+})
+root.addEventListener('compositionend',e=>e.target.dispatchEvent(new Event('input',{bubbles:true})))
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&controller.data.choosing)controller.close()})
+;(function(){const {areas,search,summarize,availability,demoRows,clock,fresh,maxAge,geo} = require('../../lib/model')
+const {request,consent} = require('../../lib/service')
+const {demo,local} = require('../../config')
+const show = title=>wx.showToast({title,icon:'none',duration:2300})
+const first = areas[0]
+const areaKeys = {}
+for(const area of areas)areaKeys[area.name]=area.stations[0].id
+const windowWidth = !demo&&wx.getWindowInfo ? wx.getWindowInfo().windowWidth : 375
+
+Page({
+  data:{demo,local,area:first.name,free:0,total:0,missing:0,cards:[],stamp:'--:--',
+    invite:!demo,missingCount:geo.missingCount,
+    stars:[],saved:false,results:[],query:'',choosing:false, favoritesOnly:false,
+    map:geo.mapView(null,{},0,windowWidth),nearest:'',originName:'',locating:false,locationHint:'',byStation:false,
+    target:0,scope:'整片区域',watch:null,notice:'',error:'',pending:false,loading:false,more:false},
+  onLoad(opts) {
+    this.seq=0
+    const stars=wx.getStorageSync('stars')||[]
+    this.setData({stars})
+    const id=Number(opts.id)
+    this.openArea(areas.find(a=>a.stations.some(s=>s.id===id)) ||
+      areas.find(a=>a.name===wx.getStorageSync('lastArea'))||first,id)
+    // 已授权时复用前台单次定位，首次使用由用户主动选择。
+    if(!demo&&wx.getSetting)wx.getSetting({success:res=>{
+      if(!this.hidden&&!this.origin&&!this.triedLocation&&res.authSetting['scope.userLocation'])this.locate()
+    }})
+  },
+  onShow() {
+    const returning=this.hidden
+    this.hidden=false
+    if (returning) {
+      this.pick(this.data.target)
+      if(this.data.choosing)this.startCounts()
+      else this.refresh()
+    }
+    if(local){
+      clearInterval(this.watchTimer)
+      this.watchTimer=setInterval(()=>this.checkWatch(),5000)
+      if(returning)this.checkWatch()
+    }
+  },
+  onHide(){
+    this.hidden=true
+    this.stopCounts()
+    clearInterval(this.watchTimer)
+    clearTimeout(this.timer)
+    clearTimeout(this.expiry)
+  },
+  onUnload(){this.onHide();this.seq++;this.unloaded=true},
+  onPullDownRefresh(){
+    if(this.data.choosing)this.startCounts({},true)
+    else this.refresh(true).finally(()=>wx.stopPullDownRefresh())
+  },
+  manual(){if(!this.data.loading)this.refresh(true)},
+  dismissInvite(){this.setData({invite:false})},
+  contribute(){wx.navigateTo({url:'/pages/contribute/index'})},
+  openArea(area,id,focusId) {
+    this.stopCounts()
+    this.area=area
+    this.rows=[]
+    this.release=null
+    wx.setStorageSync('lastArea',area.name)
+    this.setData({area:area.name,choosing:false,saved:this.data.stars.includes(area.name),
+      query:'',error:'',more:false,favoritesOnly:false})
+    this.pick(area.stations.some(s=>s.id===id)?id:0)
+    if(!demo&&(focusId||id||this.origin)){
+      const closest=geo.closestStation(area,this.distances)
+      this.setData({map:geo.mapView(this.origin,this.distances,focusId||id||(closest&&closest.id)||0,windowWidth)})
+    }
+    this.refresh()
+  },
+  locate(){
+    if(demo||this.data.locating||!wx.getLocation)return
+    this.triedLocation=true
+    this.setData({locating:true,locationHint:''})
+    wx.getLocation({
+      type:'gcj02',
+      success:p=>{
+        if(this.unloaded||this.hidden)return
+        if(geo.validPoint(p))this.useOrigin(p,'我的位置')
+        else this.locationFailed()
+      },
+      fail:()=>{
+        if(!this.unloaded)this.locationFailed()
+      },
+      complete:()=>{if(!this.unloaded)this.setData({locating:false})}
+    })
+  },
+  locationFailed(){
+    if(this.data.originName==='我的位置'){
+      this.origin=null
+      this.distances=null
+      this.nearestId=0
+      this.setData({originName:'',nearest:'',map:geo.mapView(null,{},0,windowWidth)})
+      this.pick(this.data.target)
+      if(this.data.choosing)this.updateResults()
+    }
+    this.setData({locationHint:'定位失败，可点地图选起点'})
+  },
+  mapTap(e){
+    if(!this.data.locating&&geo.validPoint(e.detail))this.useOrigin(e.detail,'地图选点')
+  },
+  mapMoved(e){
+    const detail=e.detail||{}
+    const cause=e.causedBy||detail.causedBy
+    const {markers}=this.data.map
+    if((e.type==='end'||detail.type==='end')&&(cause==='drag'||cause==='scale')&&markers.length<geo.sites.length){
+      this.setData({'map.markers':geo.expandMarkers(markers)})
+    }
+  },
+  useOrigin(p,originName){
+    this.origin={latitude:p.latitude,longitude:p.longitude}
+    this.originTime=Date.now()
+    const {distances,nearest}=geo.nearby(this.origin)
+    this.distances=distances
+    this.nearestId=nearest.ids[0]
+    this.setData({originName,locationHint:'',
+      nearest:geo.siteName(nearest)+' · '+geo.distanceLabel(distances[this.nearestId]),
+      map:geo.mapView(this.origin,distances,0,windowWidth)})
+    this.pick(this.data.target)
+    if(this.data.choosing)this.updateResults()
+  },
+  nearestStation(){
+    if(this.nearestId)this.openSite(this.nearestId)
+  },
+  markerTap(e){
+    const id=Number(e.detail.markerId)
+    if(id)this.openSite(id)
+  },
+  openSite(id){
+    const site=geo.stations[id]&&geo.stations[id].site
+    if(!site)return
+    const choices=[]
+    for(const sid of site.ids){
+      const {area}=geo.stations[sid]
+      if(!choices.some(c=>c.area===area))choices.push({area,sid})
+    }
+    const open=({area,sid})=>this.openArea(area,site.ids.length===1?sid:0,sid)
+    if(choices.length===1)open(choices[0])
+    else wx.showActionSheet({itemList:choices.map(c=>c.area.name),success:r=>open(choices[r.tapIndex])})
+  },
+  startCounts(patch={},force=false){
+    this.stopCounts()
+    this.counts={}
+    this.pullingCounts=force
+    const now=Date.now()
+    // 搜索页重开先显示仍在有效期内的统计，始终使用后端原采样时间。
+    if(force||!this.countCache)this.countCache={}
+    for(const name of Object.keys(this.countCache)){
+      const info=this.countCache[name]
+      if(info.expiresAt>now)this.counts[name]=info
+    }
+    if(!force&&!demo&&!this.data.more&&this.rows.length&&this.rows.every(r=>fresh(r.at,now))){
+      this.counts[this.area.name]=availability(this.area,this.rows,now)
+    }
+    this.updateResults(patch)
+  },
+  finishPull(){
+    if(this.pullingCounts)wx.stopPullDownRefresh()
+    this.pullingCounts=false
+  },
+  stopCounts(){
+    this.finishPull()
+    clearTimeout(this.scanTimer)
+    clearTimeout(this.countExpiry)
+    this.counts=null
+  },
+  updateResults(patch={}){
+    const {query,stars,byStation,favoritesOnly}=Object.assign({},this.data,patch)
+    const results=search(query,stars,this.distances,byStation).filter(x=>!favoritesOnly||x.saved)
+    const now=Date.now()
+    let expiry=Infinity
+    for(const row of results){
+      if(row.id)continue
+      let info=this.counts&&this.counts[row.name]
+      if(demo){
+        const area=areas.find(a=>a.name===row.name)
+        info=availability(area,demoRows(area,this.release),Date.now())
+      }
+      const expired=info&&info.expiresAt<=now
+      row.availability=!info?'查询中…':expired?'已过期':info.text
+      row.hasFree=!!(info&&!expired&&info.available)
+      if(info&&!expired)expiry=Math.min(expiry,info.expiresAt)
+    }
+    this.setData(Object.assign({results},patch))
+    clearTimeout(this.countExpiry)
+    if(!demo&&Number.isFinite(expiry))this.countExpiry=setTimeout(()=>this.updateResults(),expiry-now)
+    this.scheduleCounts()
+  },
+  onPageScroll(){this.scheduleCounts(150)},
+  scheduleCounts(delay=80){
+    clearTimeout(this.scanTimer)
+    if(demo||!this.counts||!this.data.results.some(r=>!r.id))return this.finishPull()
+    if(this.scanning)return
+    // 等滚动和输入停下后再读取可见行，避免一次查询全校所有插座。
+    this.scanTimer=setTimeout(()=>{
+      const counts=this.counts
+      const height=wx.getWindowInfo().windowHeight
+      wx.createSelectorQuery().selectAll('.result').boundingClientRect((rects=[])=>{
+        if(!counts||counts!==this.counts||this.scanning)return
+        const names=rects.filter(r=>r.bottom>0&&r.top<height&&!Number(r.dataset.id)).map(r=>r.dataset.name)
+        const batch=names.filter(n=>!counts[n]||counts[n].pending).slice(0,12)
+        if(batch.length)this.loadCounts(batch,counts)
+        else this.finishPull()
+      }).exec()
+    },delay)
+  },
+  async loadCounts(names,counts){
+    this.scanning=true
+    const force=this.pullingCounts
+    let changed=false
+    try{
+      const {counts:items}=await request('/counts?keys='+names.map(n=>areaKeys[n]).join(',')+(force?'&refresh=1':''))
+      if(counts!==this.counts)return
+      if(force&&items.length){
+        if(items.every(item=>item.reused))show('30 秒内已查询，已复用结果')
+        else if(items.some(item=>item.pending))show('正在更新，结果将陆续显示')
+        else show('已刷新可见区域')
+      }
+      for(const name of names){
+        const info=items.find(item=>item.key===areaKeys[name])
+        if(!info||!fresh(info.expiresAt-maxAge,Date.now())){
+          counts[name]={text:'空位未知',available:0,expiresAt:Date.now()+maxAge}
+          changed=true
+          continue
+        }
+        if(!counts[name]||counts[name].text!==info.text||counts[name].pending!==info.pending)changed=true
+        counts[name]=info
+        if(!info.pending&&!info.missing)this.countCache[name]=info
+      }
+    }catch{
+      for(const name of names)counts[name]={text:'空位未知',available:0,expiresAt:Date.now()+maxAge}
+      if(force&&counts===this.counts)show('更新失败，请稍后重试')
+      changed=true
+    }finally{
+      this.scanning=false
+      if(counts===this.counts)this.finishPull()
+      if(counts===this.counts&&changed)this.updateResults()
+      else this.scheduleCounts(200)
+    }
+  },
+  choose(){
+    this.startCounts({choosing:true,query:'',favoritesOnly:false,byStation:false})
+    if((!this.origin&&!this.triedLocation)||(this.data.originName==='我的位置'&&Date.now()-this.originTime>maxAge))this.locate()
+  },
+  close(){this.stopCounts();this.setData({choosing:false});this.refresh()},
+  filter(e) {
+    this.updateResults({query:e.detail.value})
+  },
+  favorites(){
+    this.updateResults({favoritesOnly:!this.data.favoritesOnly})
+  },
+  switchList(){
+    this.updateResults({byStation:!this.data.byStation})
+  },
+  select(e){
+    const {name,id}=e.currentTarget.dataset
+    const area=areas.find(a=>a.name===name)
+    this.openArea(area,Number(id),Number(id)||(!this.origin?area.stations[0].id:0))
+  },
+  star(e) {
+    const {area,stars}=this.data
+    const key=Number(e&&e.currentTarget.dataset.id)||area
+    const saved=stars.includes(key)
+    const next=saved?stars.filter(x=>x!==key):[key].concat(stars)
+    wx.setStorageSync('stars',next)
+    this.setData({stars:next,saved:next.includes(area)})
+    this.pick(this.data.target)
+    show(saved?'已取消收藏':'已收藏，换站时优先显示')
+  },
+  pick(target) {
+    const station=this.area.stations.find(s=>s.id===target)
+    const now=Date.now()
+    // 即使没有下一次请求，已显示的空位也会按采样时间失效。
+    clearTimeout(this.expiry)
+    if(!demo&&!this.hidden){
+      const ages=this.rows.filter(r=>fresh(r.at,now)).map(r=>now-r.at)
+      if(ages.length)this.expiry=setTimeout(()=>{
+        this.pick(this.data.target)
+        this.autoRefresh()
+      },maxAge-Math.max(...ages))
+    }
+    const summary=summarize(this.area,this.rows,target,now,this.data.stars)
+    if(this.distances)for(const card of summary.cards)card.distance=geo.distanceLabel(this.distances[card.id])
+    const positionPending=!demo&&!geo.hasLocation(this.area,target)
+    this.setData(Object.assign({target,scope:station?station.label+'桩':'整片区域',positionPending},summary))
+  },
+  autoRefresh(){
+    if(!this.hidden&&!this.data.choosing&&!this.data.loading&&!this.data.pending)this.refresh()
+  },
+  setScope(e){
+    const id=Number(e.currentTarget.dataset.id)
+    this.pick(id===this.data.target?0:id)
+    if(id&&!demo)this.setData({map:geo.mapView(this.origin,this.distances,id,windowWidth)})
+  },
+  applyWatch(w){
+    let notice=''
+    if(w && w.state==='active' && w.until<=Date.now()) w={state:'expired'}
+    if(w && w.state==='sent'){
+      notice=(demo?'模拟提醒 · ':local?'上次本地提醒 · ':'已通知 · ')+w.message
+      if(local&&!this.hidden&&wx.getStorageSync('lastAlert')!==w.until){
+        wx.setStorageSync('lastAlert',w.until)
+        wx.showModal({title:'发现空闲插座',content:w.message+'。状态可能变化，请以现场为准。',showCancel:false})
+      }
+    }
+    if(w && w.state==='failed') notice='微信发送失败，请检查订阅权限后重试'
+    if(w && w.state==='expired') notice='上次提醒已到期，可以重新开启'
+    if(w && w.state==='sending') notice=local?'正在生成本地提醒':'正在向微信提交提醒'
+    const watch=w && w.state==='active'?Object.assign({},w,{end:clock(w.until)}):null
+    this.setData({watch,notice})
+  },
+  async checkWatch(){
+    // 只读取本机任务结果，不会请求充电平台。
+    if(!this.data.watch||this.hidden||this.checking||this.data.pending||this.data.loading)return
+    this.checking=true
+    const seq=this.seq
+    try{
+      const {watch}=await request('/watch')
+      if(seq===this.seq&&!this.hidden&&!this.data.pending)this.applyWatch(watch)
+    }catch(e){
+      if(seq===this.seq)this.setData({error:e.message})
+    }finally{this.checking=false}
+  },
+  async refresh(force=false) {
+    if(this.data.pending)return
+    if(this.countCache)delete this.countCache[this.area.name]
+    const seq=++this.seq
+    clearTimeout(this.timer)
+    let delay=maxAge
+    this.setData({loading:true,error:''})
+    try {
+      const reply=demo ? {rows:demoRows(this.area,this.release),watch:this.demoWatch} :
+        await request('/area?key='+this.area.stations[0].id+(force?'&refresh=1':''))
+      if(seq!==this.seq)return
+      if(!reply||!Array.isArray(reply.rows))throw new Error('充电站数据格式异常')
+      this.setData({more:!!reply.pending})
+      if(reply.pending)delay=2000
+      this.rows=reply.rows.map(row=>{
+        if(row.ports.length)return row
+        const old=this.rows.find(r=>r.id===row.id)
+        return old?{id:row.id,at:0,ports:old.ports}:row
+      })
+      this.applyWatch(reply.watch)
+    } catch(e) {
+      if(seq!==this.seq)return
+      this.rows.forEach(row=>{row.at=0})
+      this.setData({error:e.message,more:false})
+    } finally {
+      if(seq===this.seq){
+        this.pick(this.data.target)
+        this.setData({loading:false})
+        if(!this.hidden&&(!demo||this.data.watch))this.timer=setTimeout(()=>this.autoRefresh(),delay)
+      }
+    }
+  },
+  async toggle() {
+    if(this.data.pending||this.data.loading)return
+    const {watch,target,scope}=this.data
+    const area=this.area
+    this.setData({pending:true})
+    try {
+      if(!watch && !demo && !local) await consent()
+      ++this.seq
+      let next=null
+      if(demo) {
+        if(!watch) next={state:'active',key:area.stations[0].id,target,
+          title:area.name+' · '+scope,until:Date.now()+7200000}
+        this.demoWatch=next
+      } else {
+        const reply=await request('/watch','POST',watch?{cancel:true}:{key:area.stations[0].id,target})
+        next=reply.watch
+      }
+      this.applyWatch(next)
+      show(watch?'已取消提醒':demo?'已开启模拟提醒':'已开启一次提醒')
+    } catch(e) {show(e.message)}
+    finally {
+      this.setData({pending:false,loading:false})
+      if(!demo&&!this.hidden)this.autoRefresh()
+    }
+  },
+  jump() {
+    const w=this.data.watch
+    if(w)this.openArea(areas.find(a=>a.stations[0].id===w.key),w.target)
+  },
+  simulate() {
+    const w=this.data.watch
+    if(!demo||!w)return
+    const area=areas.find(a=>a.stations[0].id===w.key)
+    const s=area.stations.find(a=>a.id===w.target)||area.stations[0]
+    this.demoWatch={state:'sent',message:area.name+' '+s.label+'桩 02 口已空闲'}
+    this.openArea(area,w.target)
+    this.release={id:s.id,no:2}
+    this.refresh()
+  }
+})
+})()
+</script></body></html>
