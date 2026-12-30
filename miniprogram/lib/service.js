@@ -19,6 +19,20 @@ function login() {
   return pending
 }
 async function request(path, method='GET', data) {
+  if(config.cloud){
+    if(!wx.cloud)throw new Error('请更新微信后使用云开发')
+    let reply
+    try{
+      reply=await wx.cloud.callFunction({
+        name:'laidian',config:{env:config.env},data:{path,method,body:data||{}}
+      })
+    }catch{
+      throw new Error('云函数调用失败，请检查网络和云环境配置')
+    }
+    const result=reply&&reply.result
+    if(!result||result.error)throw new Error(result&&result.error||'云函数未返回结果')
+    return result
+  }
   if(config.local){
     if(wx.getAccountInfoSync().miniProgram.envVersion!=='develop'||wx.getDeviceInfo().platform!=='devtools')
       throw new Error('本地联调仅支持微信开发者工具')
@@ -36,11 +50,11 @@ async function request(path, method='GET', data) {
     return call(path,method,data)
   }
 }
-function consent() {
+function consent(template=config.template) {
   return new Promise((resolve,reject)=>{
-    if (!config.template) return reject(new Error('请先配置微信订阅模板'))
-    wx.requestSubscribeMessage({tmplIds:[config.template],
-      success:r=>r[config.template]==='accept'?resolve():reject(new Error('未授权，未开启提醒')),
+    if (!template) return reject(new Error('请先配置微信订阅模板'))
+    wx.requestSubscribeMessage({tmplIds:[template],
+      success:r=>r[template]==='accept'?resolve():reject(new Error('未授权，未开启提醒')),
       fail:()=>reject(new Error('微信订阅失败，请检查模板和权限'))})
   })
 }

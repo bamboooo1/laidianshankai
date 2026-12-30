@@ -1,12 +1,7 @@
 const {DatabaseSync}=require('node:sqlite')
 const {randomBytes}=require('node:crypto')
-const {areas,fresh,maxAge,clock,availability,geo}=require('../miniprogram/lib/model')
-const directory=new Map(areas.map(area=>[area.stations[0].id,area]))
-function find(key){
-  if(!directory.has(key)) throw new Error('区域不存在')
-  return directory.get(key)
-}
-
+const {find,validTarget,displayWatch,report,match,duration}=require('./shared')
+const {fresh,maxAge,availability}=require('../miniprogram/lib/model')
 // 同一座桩的在途请求和缓存由所有用户共享，失败短暂退避，不沿用过期空位。
 function createCore({file=':memory:',reportFile,read,notify,now=Date.now}){
   const db=new DatabaseSync(file)
@@ -25,13 +20,11 @@ function createCore({file=':memory:',reportFile,read,notify,now=Date.now}){
     method TEXT NOT NULL,accuracy REAL,day TEXT NOT NULL,
     UNIQUE(station_id,latitude,longitude,method))`)
   function contribute(data){
-    const error=geo.coordinateError(data)
-    if(error)return {error}
-    const {stationId,latitude,longitude,method,accuracy}=data
-    const day=new Date(now()+8*3600000).toISOString().slice(0,10)
+    const r=report(data,now())
+    if(r.error)return r
     reports.prepare(`INSERT OR IGNORE INTO coordinate_reports
       (station_id,latitude,longitude,method,accuracy,day) VALUES(?,?,?,?,?,?)`)
-      .run(stationId,+latitude.toFixed(6),+longitude.toFixed(6),method,method==='location'?Math.ceil(accuracy):null,day)
+      .run(r.station_id,r.latitude,r.longitude,r.method,r.accuracy,r.day)
     return {pending:true}
   }
   const cache=new Map(),searchCache=new Map()
@@ -82,12 +75,7 @@ function createCore({file=':memory:',reportFile,read,notify,now=Date.now}){
   }
   function watch(uid){
     const w=query('SELECT key,target,state,until,message FROM watches WHERE uid=?').get(uid)
-    if(!w)return null
-    if(w.until<=now()&&w.state==='active')w.state='expired'
-    const a=find(w.key)
-    const s=a.stations.find(x=>x.id===w.target)
-    w.title=a.name+' · '+(s?s.label+'桩':'整片区域')
-    return {...w}
+    return displayWatch(w,now())
   }
   function change(uid,body){
     const prev=watch(uid)
@@ -98,9 +86,8 @@ function createCore({file=':memory:',reportFile,read,notify,now=Date.now}){
     }
     if(prev && prev.state==='active')throw Error('已有提醒，请先取消')
     const {key,target}=body
-    const area=find(key)
-    if(target!==0&&!area.stations.some(x=>x.id===target))throw Error('桩号不属于当前区域')
-    query("INSERT OR REPLACE INTO watches VALUES(?,?,?,'active',?,'')").run(uid,key,target,now()+7200000)
+    if(!validTarget(key,target))throw Error('桩号不属于当前区域')
+    query("INSERT OR REPLACE INTO watches VALUES(?,?,?,'active',?,'')").run(uid,key,target,now()+duration)
     return watch(uid)
   }
   async function status(uid,key,force=false){
@@ -157,19 +144,16 @@ function createCore({file=':memory:',reportFile,read,notify,now=Date.now}){
         const a=find(w.key)
         const selected=a.stations.filter(x=>!w.target||x.id===w.target)
         const rows=await Promise.all(selected.map(x=>station(x.id)))
-        // 消息必须来自本次订阅之后采集的状态，避免用浏览时的旧空位触发。
-        const row=rows.find(r=>fresh(r.at,now()) && r.at>=w.until-7200000 && r.ports.some(p=>p.state==='free'))
-        if(!row)continue
-        const no=row.ports.find(p=>p.state==='free').no
-        const port=selected.find(x=>x.id===row.id).label+'桩 '+('0'+no).slice(-2)+'口空闲'
+        const hit=match(w,rows,now())
+        if(!hit)continue
         const claim=query("UPDATE watches SET state='sending' WHERE uid=? AND state='active' AND until=? AND until>? AND key=? AND target=?")
           .run(w.uid,w.until,now(),w.key,w.target)
         if(!claim.changes)continue
         let state='sent'
-        try{await notify(w.uid,{area:a.name,port,id:row.id})}
+        try{await notify(w.uid,hit.info)}
         catch{state='failed'}
         // 网络超时时无法确定下发结果，不自动重发，防止误消耗授权。
-        query('UPDATE watches SET state=?,message=? WHERE uid=?').run(state,a.name+' '+port+' · '+clock(row.at),w.uid)
+        query('UPDATE watches SET state=?,message=? WHERE uid=?').run(state,hit.message,w.uid)
       }
     }finally{running=false}
   }

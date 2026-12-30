@@ -1,0 +1,7 @@
+{
+  "name": "laidian",
+  "private": true,
+  "version": "0.1.1",
+  "main": "index.js",
+  "dependencies": { "@cloudbase/node-sdk": "4.3.0" }
+}

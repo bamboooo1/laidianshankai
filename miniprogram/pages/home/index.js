@@ -1,6 +1,6 @@
 const {areas,search,summarize,availability,demoRows,clock,fresh,maxAge,geo} = require('../../lib/model')
 const {request,consent} = require('../../lib/service')
-const {demo,local} = require('../../config')
+const {demo,local,cloud} = require('../../config')
 const show = title=>wx.showToast({title,icon:'none',duration:2300})
 const first = areas[0]
 const areaKeys = {}
@@ -8,7 +8,7 @@ for(const area of areas)areaKeys[area.name]=area.stations[0].id
 const windowWidth = !demo&&wx.getWindowInfo ? wx.getWindowInfo().windowWidth : 375
 
 Page({
-  data:{demo,local,area:first.name,free:0,total:0,missing:0,cards:[],stamp:'--:--',
+  data:{demo,local,cloud:!!cloud,cloudReady:false,area:first.name,free:0,total:0,missing:0,cards:[],stamp:'--:--',
     invite:!demo,missingCount:geo.missingCount,
     stars:[],saved:false,results:[],query:'',choosing:false, favoritesOnly:false,
     map:geo.mapView(null,{},0,windowWidth),nearest:'',originName:'',locating:false,locationHint:'',byStation:false,
@@ -340,10 +340,15 @@ Page({
         const old=this.rows.find(r=>r.id===row.id)
         return old?{id:row.id,at:0,ports:old.ports}:row
       })
+      if(cloud){
+        this.template=reply.template
+        this.setData({cloudReady:!!this.template})
+      }
       this.applyWatch(reply.watch)
     } catch(e) {
       if(seq!==this.seq)return
       this.rows.forEach(row=>{row.at=0})
+      if(cloud)this.setData({cloudReady:false})
       this.setData({error:e.message,more:false})
     } finally {
       if(seq===this.seq){
@@ -356,10 +361,11 @@ Page({
   async toggle() {
     if(this.data.pending||this.data.loading)return
     const {watch,target,scope}=this.data
+    if(cloud&&!watch&&!this.data.cloudReady)return
     const area=this.area
     this.setData({pending:true})
     try {
-      if(!watch && !demo && !local) await consent()
+      if(!watch && !demo && !local) await consent(cloud?this.template:undefined)
       ++this.seq
       let next=null
       if(demo) {
@@ -367,7 +373,9 @@ Page({
           title:area.name+' · '+scope,until:Date.now()+7200000}
         this.demoWatch=next
       } else {
-        const reply=await request('/watch','POST',watch?{cancel:true}:{key:area.stations[0].id,target})
+        const body=watch?{cancel:true}:{key:area.stations[0].id,target}
+        if(cloud&&!watch)body.template=this.template
+        const reply=await request('/watch','POST',body)
         next=reply.watch
       }
       this.applyWatch(next)

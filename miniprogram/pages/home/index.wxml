@@ -71,9 +71,9 @@
     </view>
     <view class="actions">
       <button wx:if="{{demo && watch}}" class="primary demoBtn" bindtap="simulate">模拟释放 02 口</button>
-      <button class="primary {{watch?'cancel':''}}" disabled="{{pending || loading}}" bindtap="toggle">{{pending?'处理中…':watch?'取消提醒':(demo?'模拟提醒':local?'本地提醒':'空闲提醒')+' · '+scope}}</button>
+      <button class="primary {{watch?'cancel':''}}" disabled="{{pending || loading || (cloud && !cloudReady && !watch)}}" bindtap="toggle">{{pending?'处理中…':watch?'取消提醒':cloud && !cloudReady?'云端提醒暂不可用':(demo?'模拟提醒':local?'本地提醒':'空闲提醒')+' · '+scope}}</button>
     </view>
-    <view class="fine">{{demo?'演示数据仅供体验，不会发送微信消息':local?'2 小时内首次确认有空位时提醒一次，仅本机可见':'2 小时内首次确认有空位时通知一次，含当前空位'}}</view>
+    <view class="fine">{{cloud && !cloudReady?'暂未连接提醒服务，请稍后刷新':demo?'演示数据仅供体验，不会发送微信消息':local?'2 小时内首次确认有空位时提醒一次，仅本机可见':'2 小时内首次确认有空位时通知一次，含当前空位'}}</view>
   </view>
 </view>
 <view class="finder" wx:if="{{choosing}}">
